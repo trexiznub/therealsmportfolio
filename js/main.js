@@ -190,7 +190,7 @@
 
     if (still) {                                     // Reduce Motion: fades only — no sliding, pinning, zooming or parallax
       const fadeIn = (t, extra) => G.fromTo(t, { opacity: 0 }, { opacity: 1, duration: 1, ease: 'power1.out', overwrite: true, ...extra });   // always ends fully visible
-      ST.batch('[data-up], [data-row], [data-cell], .wk-meta > *, .wk-screen, .moto-duo figure, #motoCopy > *', {
+      ST.batch('[data-up], [data-row], [data-cell], .wk-meta > *, .wk-screen, .moto-duo figure, .win-duo figure, #motoCopy > *', {
         start: 'top 92%', once: true, onEnter: b => fadeIn(b, { stagger: cap })
       });
       scriptChars.forEach(chars => fadeIn(chars, { duration: 0.8, stagger: 0.03, scrollTrigger: { trigger: chars[0].parentElement, start: 'top 90%' } }));
@@ -313,8 +313,8 @@
     }
 
     /* UJ Moto C: photo and video drift at different speeds */
-    $$('[data-par]').forEach(el => G.fromTo(el.querySelector('img, video'), { yPercent: -parseFloat(el.dataset.par) * 0.6 }, { yPercent: parseFloat(el.dataset.par) * 0.6, ease: 'none', scrollTrigger: { trigger: '.moto-duo', start: 'top bottom', end: 'bottom top', scrub: true } }));
-    G.from('.moto-duo figure', { y: 50, opacity: 0, stagger: 0.12, duration: 1.3, scrollTrigger: { trigger: '.moto-duo', start: 'top 85%' } });
+    $$('[data-par]').forEach(el => G.fromTo(el.querySelector('img, video'), { yPercent: -parseFloat(el.dataset.par) * 0.6 }, { yPercent: parseFloat(el.dataset.par) * 0.6, ease: 'none', scrollTrigger: { trigger: el.parentElement, start: 'top bottom', end: 'bottom top', scrub: true } }));
+    ['.moto-duo', '.win-duo'].forEach(g => G.from(g + ' figure', { y: 50, opacity: 0, stagger: 0.12, duration: 1.3, scrollTrigger: { trigger: g, start: 'top 85%' } }));
 
     /* contact: the glow breathes in as you arrive; footer name rises */
     G.fromTo('.contact-glow', { opacity: 0, scale: 0.7 }, { opacity: 1, scale: 1, ease: 'none', scrollTrigger: { trigger: '#contact', start: 'top 90%', end: 'top 20%', scrub: true } });
