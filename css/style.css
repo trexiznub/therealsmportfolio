@@ -511,3 +511,43 @@ a.wk-screen:hover::after{opacity:1;transform:translate(-50%,-50%) scale(1)}
   .band-back .band-track{animation-duration:110s}
   .hero-badge svg{animation-duration:30s}
 }
+
+/* ---------- 14. phones and tablets: the same look, much lighter to draw ----------
+   Blur filters, glass (backdrop-filter) and full-screen blending are redrawn on every
+   scroll frame, which is what makes phones stutter. Here they become flat gradients
+   and solid tints that look the same but cost almost nothing. */
+@media (max-width:1100px),(hover:none){
+  .grain{display:none}
+  #nav::before{-webkit-backdrop-filter:none;backdrop-filter:none;background:color-mix(in srgb,var(--bg) 94%,transparent)}
+  .card{-webkit-backdrop-filter:none;backdrop-filter:none;background:linear-gradient(160deg,rgba(255,255,255,.1),rgba(255,255,255,.03)),rgba(8,28,17,.88)}
+  .hero-glow i{filter:none;background:radial-gradient(closest-side,var(--ink) 25%,rgba(5,8,6,.6) 60%,rgba(5,8,6,0))}
+  .hero-photo img{filter:none}
+  .contact-glow{filter:none}
+  .fl-p{will-change:auto}
+  .wk-bend{box-shadow:0 24px 50px -24px rgba(0,0,0,.7),0 0 0 1px rgba(255,255,255,.06)}
+}
+@media (max-width:800px){
+  /* the ride clip opens from a rounded card by scaling (cheap) instead of clipping (repaints the video) */
+  .moto-frame{clip-path:none;border-radius:18px;overflow:hidden;transform-origin:50% 50%}
+}
+
+/* ---------- 15. responsive polish ---------- */
+@media (max-width:1100px){
+  .hero-badge{display:none}                       /* on tablets it would sit on the portrait */
+}
+@media (min-width:601px) and (max-width:860px){
+  .hero-photo{height:min(62svh,640px)}            /* tablets: fill the space under the name */
+}
+@media (max-width:520px){
+  /* small phones: compact cards placed by the size of the name, so they never touch it */
+  .card{gap:9px;padding:6px 12px 6px 6px;border-radius:12px}
+  .card p.mono{display:none}
+  .turbine,.helmet{width:32px;height:32px;padding:3px;border-radius:9px}
+  .fl-t{font-size:12.5px}
+  .fl-turbine{left:12px;top:calc(100px + 40vw)}
+  .fl-helmet{right:12px;top:calc(148px + 40vw)}
+}
+@media (max-width:420px){
+  .win-kicker,.wk-award{font-size:11px;letter-spacing:0;gap:7px}
+  .win-kicker{padding:6px 12px 6px 9px}
+}
