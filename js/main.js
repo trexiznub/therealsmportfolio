@@ -19,6 +19,9 @@
   const root = document.documentElement;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
+  // phones and tablets: same choreography, but no blur filters (they redraw every frame on mobile GPUs)
+  const lite = matchMedia('(max-width: 1100px), (hover: none)').matches;
+  const blur = px => (lite ? {} : { filter: 'blur(' + px + 'px)' });
   const wait = ms => new Promise(r => setTimeout(r, ms));
 
   // wrap every word (or letter) of an element in a span, keeping nested tags such as <span class="hl">
@@ -96,11 +99,11 @@
   const heroChars = wordSpan ? split(wordSpan, 'c') : [];
   if (wordSpan) wordSpan.classList.add('split');
   if (!reduce) {
-    intro.from(heroChars, { yPercent: 70, opacity: 0, filter: 'blur(24px)', duration: 1.6, stagger: 0.07 }, 0.1)
+    intro.from(heroChars, { yPercent: 70, opacity: 0, ...blur(24), duration: 1.6, stagger: 0.07 }, 0.1)
       .from('#heroGlow', { opacity: 0, scale: 1.2, duration: 2.4 }, 0)
       .from('#heroPhoto', { yPercent: 18, opacity: 0, duration: 1.8 }, 0.35)
       .from('[data-hero]', { y: 24, opacity: 0, duration: 1.1, stagger: 0.09 }, 0.8)
-      .from('.fl', { y: 50, scale: 0.85, opacity: 0, filter: 'blur(10px)', duration: 1.4, stagger: 0.14, ease: 'back.out(1.4)', clearProps: 'filter' }, 1.0)
+      .from('.fl', { y: 50, scale: 0.85, opacity: 0, ...blur(10), duration: 1.4, stagger: 0.14, ease: 'back.out(1.4)', clearProps: lite ? '' : 'filter' }, 1.0)
       .from('.code .cl', { opacity: 0, x: -10, duration: 0.5, stagger: 0.16, ease: 'power2.out' }, 1.5)
       .from('#nav', { y: -30, opacity: 0, duration: 1, clearProps: 'transform,opacity' }, 0.9);
   } else {                                           // Reduce Motion: the same entrance as soft fades, nothing moves
@@ -187,6 +190,7 @@
     still: '(prefers-reduced-motion: reduce)'
   }, ctx => {
     const { desk, phone, still } = ctx.conditions;
+    const sm = lite ? 0.5 : true;                    // touch scrolling arrives in uneven steps; a short catch-up hides them
 
     if (still) {                                     // Reduce Motion: fades only — no sliding, pinning, zooming or parallax
       const fadeIn = (t, extra) => G.fromTo(t, { opacity: 0 }, { opacity: 1, duration: 1, ease: 'power1.out', overwrite: true, ...extra });   // always ends fully visible
@@ -205,7 +209,7 @@
     }
 
     /* hero: the name sinks, the portrait rises, the glow fades as you scroll away */
-    const heroOut = G.timeline({ scrollTrigger: { trigger: '#top', start: 'top top', end: 'bottom top', scrub: true } });
+    const heroOut = G.timeline({ scrollTrigger: { trigger: '#top', start: 'top top', end: 'bottom top', scrub: sm } });
     heroOut.to('#heroWord', { yPercent: 30, scale: 0.92, opacity: 0.2, ease: 'none' }, 0)
       .to('#heroPhoto', { yPercent: -8, ease: 'none' }, 0)
       .to('.hero-foot', { y: -60, opacity: 0, ease: 'none' }, 0)
@@ -242,7 +246,7 @@
 
     /* section headings: letters rise into place one by one */
     scriptChars.forEach(chars => G.from(chars, {
-      yPercent: 60, opacity: 0, filter: 'blur(8px)', duration: 1.1, stagger: 0.035,
+      yPercent: 60, opacity: 0, ...blur(8), duration: 1.1, stagger: 0.035,
       scrollTrigger: { trigger: chars[0].parentElement, start: 'top 88%' }
     }));
 
@@ -250,8 +254,8 @@
     $$('[data-wk]').forEach(card => {
       const bend = $('.wk-bend', card);
       G.timeline({ scrollTrigger: { trigger: card.querySelector('.wk-screen'), start: 'top bottom', end: 'bottom top', scrub: 0.6 } })
-        .fromTo(bend, { '--rx': '38deg', '--sk': '-5deg', '--sc': 0.86 }, { '--rx': '0deg', '--sk': '0deg', '--sc': 1, ease: 'power2.out', duration: 0.5 })
-        .to(bend, { '--rx': '-16deg', '--sk': '3deg', '--sc': 0.94, ease: 'power1.in', duration: 0.5 });
+        .fromTo(bend, { '--rx': phone ? '26deg' : '38deg', '--sk': phone ? '-3deg' : '-5deg', '--sc': phone ? 0.9 : 0.86 }, { '--rx': '0deg', '--sk': '0deg', '--sc': 1, ease: 'power2.out', duration: 0.5 })
+        .to(bend, { '--rx': phone ? '-10deg' : '-16deg', '--sk': phone ? '2deg' : '3deg', '--sc': phone ? 0.96 : 0.94, ease: 'power1.in', duration: 0.5 });
       G.from($('.wk-meta', card).children, { y: 30, opacity: 0, stagger: 0.06, duration: 1, scrollTrigger: { trigger: card, start: 'top 80%' } });
     });
 
@@ -260,10 +264,10 @@
       const hl = sayWords.filter(w => w.closest('.hl'));
       const plain = sayWords.filter(w => !w.closest('.hl'));
       G.set(plain, { opacity: 0.14 });
-      G.set(hl, { opacity: 0.1, filter: 'blur(12px)' });
-      const tl = G.timeline({ scrollTrigger: { trigger: '#aboutSay', start: phone ? 'top 85%' : 'top 75%', end: phone ? 'bottom 55%' : 'bottom 45%', scrub: true } });
+      G.set(hl, { opacity: 0.1, ...blur(12) });
+      const tl = G.timeline({ scrollTrigger: { trigger: '#aboutSay', start: phone ? 'top 85%' : 'top 75%', end: phone ? 'bottom 55%' : 'bottom 45%', scrub: sm } });
       tl.to(plain, { opacity: 1, stagger: 0.1, ease: 'none', duration: 0.3 })
-        .to(hl, { opacity: 1, filter: 'blur(0px)', stagger: 0.12, ease: 'none', duration: 0.4 });
+        .to(hl, { opacity: 1, ...(lite ? {} : { filter: 'blur(0px)' }), stagger: 0.12, ease: 'none', duration: 0.4 });
       G.from('.avatar', { scale: 0, rotate: -90, duration: 1.4, ease: 'back.out(1.6)', scrollTrigger: { trigger: '#aboutSay', start: 'top 80%' } });
     }
 
@@ -281,7 +285,9 @@
         .from('#motoCopy > *', { y: 50, opacity: 0, stagger: 0.06, duration: 0.4, ease: 'power3.out' }, 0.95)
         .to({}, { duration: 0.35 });
     } else {
-      G.fromTo('#motoFrame', { clipPath: 'inset(10% 8% 10% 8% round 18px)' }, { clipPath: 'inset(0% 0% 0% 0% round 18px)', ease: 'none', scrollTrigger: { trigger: '#motoPin', start: 'top 92%', end: 'center 55%', scrub: true } });
+      G.fromTo('#motoFrame', { scale: 0.86 }, { scale: 1, ease: 'none', force3D: true, scrollTrigger: { trigger: '#motoPin', start: 'top 92%', end: 'center 55%', scrub: sm } });
+      G.fromTo('#motoFrame video', { scale: 1.2 }, { scale: 1, ease: 'none', force3D: true, scrollTrigger: { trigger: '#motoPin', start: 'top bottom', end: 'center 55%', scrub: sm } });
+      G.from('#motoWord', { yPercent: 40, opacity: 0, duration: 1.4, scrollTrigger: { trigger: '#motoPin', start: 'top 70%' } });
       G.from('#motoCopy > *', { y: 30, opacity: 0, stagger: 0.07, scrollTrigger: { trigger: '#motoCopy', start: 'top 92%' } });
     }
 
@@ -313,11 +319,17 @@
     }
 
     /* UJ Moto C: photo and video drift at different speeds */
-    $$('[data-par]').forEach(el => G.fromTo(el.querySelector('img, video'), { yPercent: -parseFloat(el.dataset.par) * 0.6 }, { yPercent: parseFloat(el.dataset.par) * 0.6, ease: 'none', scrollTrigger: { trigger: el.parentElement, start: 'top bottom', end: 'bottom top', scrub: true } }));
-    ['.moto-duo', '.win-duo'].forEach(g => G.from(g + ' figure', { y: 50, opacity: 0, stagger: 0.12, duration: 1.3, scrollTrigger: { trigger: g, start: 'top 85%' } }));
+    $$('[data-par]').forEach(el => G.fromTo(el.querySelector('img, video'), { yPercent: -parseFloat(el.dataset.par) * 0.6 }, { yPercent: parseFloat(el.dataset.par) * 0.6, ease: 'none', force3D: true, scrollTrigger: { trigger: el.parentElement, start: 'top bottom', end: 'bottom top', scrub: sm } }));
+    ['.moto-duo', '.win-duo'].forEach(g => $$(g + ' figure').forEach((f, i) => {
+      const tl = G.timeline({ scrollTrigger: { trigger: f, start: 'top 88%' } });
+      tl.from(f, { y: 50, opacity: 0, duration: 1.3, delay: phone ? 0 : i * 0.12 })
+        .from($('img, video', f), { scale: 1.18, duration: 1.8, ease: 'expo.out', force3D: true }, '<');
+      const cap2 = $('figcaption', f);
+      if (cap2) tl.from(cap2, { y: 16, opacity: 0, duration: 1 }, '<0.35');
+    }));
 
     /* contact: the glow breathes in as you arrive; footer name rises */
-    G.fromTo('.contact-glow', { opacity: 0, scale: 0.7 }, { opacity: 1, scale: 1, ease: 'none', scrollTrigger: { trigger: '#contact', start: 'top 90%', end: 'top 20%', scrub: true } });
+    G.fromTo('.contact-glow', { opacity: 0, scale: 0.7 }, { opacity: 1, scale: 1, ease: 'none', scrollTrigger: { trigger: '#contact', start: 'top 90%', end: 'top 20%', scrub: sm } });
     G.from('.foot-mark', { yPercent: 60, opacity: 0, duration: 1.4, scrollTrigger: { trigger: '.foot', start: 'top 95%' } });
   });
 
